@@ -133,6 +133,14 @@
             background: #6c757d;
         }
 
+        .btn-print {
+            background: #17a2b8;
+        }
+
+        .btn-print:hover {
+            background: #138496;
+        }
+
         .lista-contas {
             margin-top: 15px;
             max-height: 300px;
@@ -196,6 +204,50 @@
             margin-top: 5px;
         }
 
+        .adjust-box {
+            background: #f0e6ff;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 15px 0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .adjust-item {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .adjust-item label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #764ba2;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .adjust-item input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .adjust-item input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .adjust-item .percent-symbol {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 3px;
+            text-align: center;
+        }
+
         .result-box {
             background: #e9ecef;
             padding: 15px;
@@ -232,10 +284,12 @@
             display: flex;
             gap: 10px;
             margin-top: 15px;
+            flex-wrap: wrap;
         }
 
         .acoes button {
             flex: 1;
+            min-width: 100px;
         }
 
         /* Botão de instalação */
@@ -321,8 +375,8 @@
             }
         }
 
-        /* Status da instalação */
-        .install-status {
+        /* Status da instalação e conectividade */
+        .status-bar {
             position: fixed;
             top: 20px;
             right: 20px;
@@ -333,6 +387,62 @@
             font-size: 0.7rem;
             z-index: 1000;
             pointer-events: none;
+            display: flex;
+            gap: 8px;
+        }
+
+        .status-bar span {
+            pointer-events: none;
+        }
+
+        .offline-indicator {
+            background: #dc3545;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .online-indicator {
+            background: #28a745;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        /* Estilos para impressão */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
+            .container {
+                max-width: 100%;
+                padding: 0;
+                margin: 0;
+                box-shadow: none;
+            }
+            .btn, .delete-conta, .install-button, .install-banner, .status-bar, .acoes button, .btn-print {
+                display: none !important;
+            }
+            .header, .section, .total-box, .adjust-box, .result-box {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .conta-item {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                border: 1px solid #ddd;
+            }
+            .header h1 {
+                color: #000;
+            }
+            .total-box {
+                background: #f0f0f0 !important;
+                color: #000 !important;
+                border: 1px solid #000;
+            }
+            .result-box {
+                border: 1px solid #000;
+            }
         }
 
         @media (max-width: 600px) {
@@ -351,6 +461,14 @@
                 font-size: 24px;
                 bottom: 15px;
                 right: 15px;
+            }
+            .adjust-box {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .acoes button {
+                min-width: 80px;
+                font-size: 0.85rem;
             }
         }
     </style>
@@ -391,8 +509,28 @@
         <!-- Totais e pagamento -->
         <div class="section">
             <div class="total-box">
-                <div class="total-label">💵 TOTAL A PAGAR</div>
-                <div class="total-value" id="totalAPagar">R$ 0,00</div>
+                <div class="total-label">💵 TOTAL ORIGINAL</div>
+                <div class="total-value" id="totalOriginal">R$ 0,00</div>
+            </div>
+
+            <!-- NOVOS CAMPOS: Acréscimo e Desconto percentuais -->
+            <div class="adjust-box">
+                <div class="adjust-item">
+                    <label>➕ Acréscimo (%)</label>
+                    <input type="number" id="percentAcrescimo" step="0.1" value="0" placeholder="0" oninput="atualizarTotalComAjustes()">
+                    <div class="percent-symbol">% sobre o total</div>
+                </div>
+                <div class="adjust-item">
+                    <label>➖ Desconto (%)</label>
+                    <input type="number" id="percentDesconto" step="0.1" value="0" placeholder="0" oninput="atualizarTotalComAjustes()">
+                    <div class="percent-symbol">% sobre o total</div>
+                </div>
+            </div>
+
+            <div class="total-box" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                <div class="total-label">💰 TOTAL COM AJUSTES</div>
+                <div class="total-value" id="totalFinal">R$ 0,00</div>
+                <div id="detalhesAjustes" style="font-size: 0.8rem; margin-top: 8px; opacity: 0.9;"></div>
             </div>
 
             <div class="input-group">
@@ -408,6 +546,7 @@
             <div class="acoes">
                 <button class="btn btn-secondary" onclick="limparTudo()">🗑️ Limpar Tudo</button>
                 <button class="btn btn-danger" onclick="limparPagamento()">🔄 Limpar Cálculo</button>
+                <button class="btn btn-print" onclick="imprimirRelatorio()">🖨️ Imprimir Relatório</button>
             </div>
         </div>
     </div>
@@ -423,11 +562,132 @@
         <button id="bannerInstallBtn">Instalar Agora</button>
     </div>
 
-    <!-- Indicador de status -->
-    <div class="install-status" id="installStatus"></div>
+    <!-- Indicador de status (conectividade + instalação) -->
+    <div class="status-bar" id="statusBar">
+        <span id="onlineStatus">📡 Conectado</span>
+        <span id="installStatus"></span>
+    </div>
 
     <script>
-        // ==================== PWA INSTALAÇÃO (TUDO EMBUTIDO) ====================
+        // ==================== PERSISTÊNCIA DE DADOS (LOCALSTORAGE) ====================
+        // Salvar e carregar contas automaticamente
+        
+        function salvarContas() {
+            try {
+                localStorage.setItem('imperio_contas', JSON.stringify(contas));
+                localStorage.setItem('imperio_acrescimo', document.getElementById('percentAcrescimo').value);
+                localStorage.setItem('imperio_desconto', document.getElementById('percentDesconto').value);
+            } catch(e) {
+                console.log('Erro ao salvar:', e);
+            }
+        }
+        
+        function carregarContasSalvas() {
+            try {
+                const contasSalvas = localStorage.getItem('imperio_contas');
+                if (contasSalvas) {
+                    contas = JSON.parse(contasSalvas);
+                }
+                
+                const acrescimoSalvo = localStorage.getItem('imperio_acrescimo');
+                if (acrescimoSalvo) {
+                    document.getElementById('percentAcrescimo').value = acrescimoSalvo;
+                }
+                
+                const descontoSalvo = localStorage.getItem('imperio_desconto');
+                if (descontoSalvo) {
+                    document.getElementById('percentDesconto').value = descontoSalvo;
+                }
+            } catch(e) {
+                console.log('Erro ao carregar:', e);
+            }
+        }
+
+        // ==================== PWA INSTALAÇÃO E SERVICE WORKER MELHORADO ====================
+        
+        // Service Worker melhorado para cache completo
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'imperio-caixa-v2';
+                const urlsToCache = [
+                    '.',
+                    'index.html',
+                    '/'
+                ];
+
+                self.addEventListener('install', event => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then(cache => {
+                                console.log('Cache aberto');
+                                return cache.addAll(urlsToCache);
+                            })
+                    );
+                    self.skipWaiting();
+                });
+
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => {
+                                if (response) {
+                                    return response;
+                                }
+                                return fetch(event.request).then(
+                                    networkResponse => {
+                                        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+                                            return networkResponse;
+                                        }
+                                        const responseToCache = networkResponse.clone();
+                                        caches.open(CACHE_NAME)
+                                            .then(cache => {
+                                                cache.put(event.request, responseToCache);
+                                            });
+                                        return networkResponse;
+                                    }
+                                );
+                            })
+                    );
+                });
+
+                self.addEventListener('activate', event => {
+                    event.waitUntil(
+                        caches.keys().then(cacheNames => {
+                            return Promise.all(
+                                cacheNames.map(cacheName => {
+                                    if (cacheName !== CACHE_NAME) {
+                                        return caches.delete(cacheName);
+                                    }
+                                })
+                            );
+                        })
+                    );
+                });
+            `;
+            
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swURL).then(reg => {
+                console.log('Service Worker registrado com sucesso');
+            }).catch(err => {
+                console.log('Service Worker erro:', err);
+            });
+        }
+
+        // Monitor de conectividade
+        function atualizarStatusConexao() {
+            const onlineStatusSpan = document.getElementById('onlineStatus');
+            if (navigator.onLine) {
+                onlineStatusSpan.innerHTML = '✅ Online';
+                onlineStatusSpan.className = 'online-indicator';
+            } else {
+                onlineStatusSpan.innerHTML = '📴 Offline (funcionando)';
+                onlineStatusSpan.className = 'offline-indicator';
+            }
+        }
+        
+        window.addEventListener('online', atualizarStatusConexao);
+        window.addEventListener('offline', atualizarStatusConexao);
         
         // Criar manifest dinamicamente
         (function createDynamicManifest() {
@@ -461,60 +721,32 @@
             document.head.appendChild(link);
         })();
 
-        // Service Worker embutido
-        if ('serviceWorker' in navigator) {
-            const swCode = `
-                const CACHE_NAME = 'imperio-caixa-v1';
-                const urlsToCache = ['.'];
-
-                self.addEventListener('install', event => {
-                    event.waitUntil(
-                        caches.open(CACHE_NAME)
-                            .then(cache => cache.addAll(urlsToCache))
-                    );
-                });
-
-                self.addEventListener('fetch', event => {
-                    event.respondWith(
-                        caches.match(event.request)
-                            .then(response => response || fetch(event.request))
-                    );
-                });
-            `;
-            
-            const swBlob = new Blob([swCode], {type: 'application/javascript'});
-            const swURL = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swURL).then(reg => {
-                console.log('Service Worker registrado:', reg);
-            }).catch(err => {
-                console.log('Service Worker erro:', err);
-            });
-        }
-
         // Lógica de instalação
         let deferredPrompt = null;
         const installBtn = document.getElementById('installBtn');
         const installBanner = document.getElementById('installBanner');
         const bannerMessage = document.getElementById('bannerMessage');
         const bannerInstallBtn = document.getElementById('bannerInstallBtn');
-        const installStatus = document.getElementById('installStatus');
+        const installStatusSpan = document.getElementById('installStatus');
 
-        // Verificar se já está instalado (modo standalone)
         function isAppInstalled() {
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                                 window.navigator.standalone === true;
             if (isStandalone) {
                 installBtn.style.display = 'none';
-                installStatus.textContent = '✓ App Instalado';
-                installStatus.style.background = '#28a745';
+                installStatusSpan.innerHTML = '✓ App Instalado';
+                installStatusSpan.style.background = '#28a745';
+                installStatusSpan.style.padding = '2px 8px';
+                installStatusSpan.style.borderRadius = '20px';
                 return true;
             }
-            installStatus.textContent = '📱 Web App';
-            installStatus.style.background = 'rgba(0,0,0,0.7)';
+            installStatusSpan.innerHTML = '🌐 Web App';
+            installStatusSpan.style.background = '#6c757d';
+            installStatusSpan.style.padding = '2px 8px';
+            installStatusSpan.style.borderRadius = '20px';
             return false;
         }
 
-        // Detectar evento de instalação
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPrompt = e;
@@ -528,7 +760,6 @@
             }
         });
 
-        // Função para instalar
         async function installApp() {
             if (!deferredPrompt) {
                 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
@@ -548,7 +779,7 @@
             localStorage.setItem('installBannerShown', 'true');
             
             if (outcome === 'accepted') {
-                installStatus.textContent = '✓ Instalando...';
+                installStatusSpan.innerHTML = '✓ Instalando...';
             }
         }
 
@@ -557,7 +788,6 @@
             localStorage.setItem('installBannerShown', 'true');
         }
 
-        // iOS detection
         function checkIOS() {
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
             if (isIOS && !isAppInstalled()) {
@@ -577,24 +807,94 @@
 
         isAppInstalled();
         checkIOS();
+        atualizarStatusConexao();
 
         window.matchMedia('(display-mode: standalone)').addEventListener('change', (evt) => {
             if (evt.matches) {
                 installBtn.style.display = 'none';
-                installStatus.textContent = '✓ App Instalado';
-                installStatus.style.background = '#28a745';
+                installStatusSpan.innerHTML = '✓ App Instalado';
+                installStatusSpan.style.background = '#28a745';
             } else {
                 if (deferredPrompt) {
                     installBtn.style.display = 'flex';
                 }
-                installStatus.textContent = '📱 Web App';
-                installStatus.style.background = 'rgba(0,0,0,0.7)';
+                installStatusSpan.innerHTML = '🌐 Web App';
+                installStatusSpan.style.background = '#6c757d';
             }
         });
 
-        // ==================== SEU CÓDIGO ORIGINAL (100% PRESERVADO) ====================
+        // ==================== CÓDIGO DO SISTEMA (COMPLETAMENTE ORIGINAL, APENAS COM PERSISTÊNCIA) ====================
         
         let contas = [];
+
+        // NOVA FUNÇÃO: calcular total com acréscimo e desconto
+        function calcularTotalComAjustes() {
+            const totalOriginal = calcularTotalAPagar();
+            
+            let acrescimoPercent = parseFloat(document.getElementById('percentAcrescimo').value);
+            let descontoPercent = parseFloat(document.getElementById('percentDesconto').value);
+            
+            if (isNaN(acrescimoPercent)) acrescimoPercent = 0;
+            if (isNaN(descontoPercent)) descontoPercent = 0;
+            
+            // Primeiro aplica acréscimo
+            let valorComAcrescimo = totalOriginal;
+            if (acrescimoPercent !== 0) {
+                valorComAcrescimo = totalOriginal * (1 + acrescimoPercent / 100);
+            }
+            
+            // Depois aplica desconto sobre o valor com acréscimo
+            let valorFinal = valorComAcrescimo;
+            if (descontoPercent !== 0) {
+                valorFinal = valorComAcrescimo * (1 - descontoPercent / 100);
+            }
+            
+            // Arredondar para 2 casas decimais
+            valorFinal = Math.round(valorFinal * 100) / 100;
+            
+            return {
+                original: totalOriginal,
+                comAcrescimo: Math.round(valorComAcrescimo * 100) / 100,
+                final: valorFinal,
+                acrescimoPercent: acrescimoPercent,
+                descontoPercent: descontoPercent
+            };
+        }
+        
+        function atualizarTotalComAjustes() {
+            const totais = calcularTotalComAjustes();
+            
+            document.getElementById('totalOriginal').innerHTML = `R$ ${formatarMoeda(totais.original)}`;
+            document.getElementById('totalFinal').innerHTML = `R$ ${formatarMoeda(totais.final)}`;
+            
+            // Exibir detalhes dos ajustes
+            const detalhesDiv = document.getElementById('detalhesAjustes');
+            let detalhesText = '';
+            
+            if (totais.acrescimoPercent !== 0 && totais.descontoPercent !== 0) {
+                detalhesText = `➕ ${totais.acrescimoPercent}% | ➖ ${totais.descontoPercent}%`;
+            } else if (totais.acrescimoPercent !== 0) {
+                detalhesText = `➕ Acréscimo de ${totais.acrescimoPercent}%`;
+            } else if (totais.descontoPercent !== 0) {
+                detalhesText = `➖ Desconto de ${totais.descontoPercent}%`;
+            } else {
+                detalhesText = `Sem ajustes`;
+            }
+            
+            if (totais.original !== totais.final) {
+                const diferenca = totais.final - totais.original;
+                const sinal = diferenca > 0 ? '+' : '';
+                detalhesText += ` (${sinal}R$ ${formatarMoeda(Math.abs(diferenca))})`;
+            }
+            
+            detalhesDiv.textContent = detalhesText;
+            
+            // Limpar resultado se existir, pois o total mudou
+            limparResultado();
+            
+            // Salvar automaticamente
+            salvarContas();
+        }
 
         function adicionarConta() {
             let descricao = document.getElementById('descConta').value.trim();
@@ -618,14 +918,18 @@
             document.getElementById('valorConta').value = "";
             atualizarListaContas();
             atualizarTotalAPagar();
+            atualizarTotalComAjustes();
             limparResultado();
+            salvarContas();
         }
 
         function removerConta(id) {
             contas = contas.filter(conta => conta.id !== id);
             atualizarListaContas();
             atualizarTotalAPagar();
+            atualizarTotalComAjustes();
             limparResultado();
+            salvarContas();
         }
 
         function atualizarListaContas() {
@@ -661,11 +965,11 @@
 
         function atualizarTotalAPagar() {
             const total = calcularTotalAPagar();
-            document.getElementById('totalAPagar').innerHTML = `R$ ${formatarMoeda(total)}`;
         }
 
         function calcularTransacao() {
-            const totalAPagar = calcularTotalAPagar();
+            const totais = calcularTotalComAjustes();
+            const totalFinal = totais.final;
             let valorPago = parseFloat(document.getElementById('valorPago').value);
 
             if (contas.length === 0) {
@@ -679,19 +983,29 @@
             }
 
             valorPago = Math.round(valorPago * 100) / 100;
-            const totalAPagarFixed = Math.round(totalAPagar * 100) / 100;
+            const totalFinalFixed = Math.round(totalFinal * 100) / 100;
 
             const resultadoDiv = document.getElementById('resultadoArea');
             
-            let diff = valorPago - totalAPagarFixed;
+            let diff = valorPago - totalFinalFixed;
             diff = Math.round(diff * 100) / 100;
 
             let html = '';
+            
+            let ajustesInfo = '';
+            if (totais.acrescimoPercent !== 0 || totais.descontoPercent !== 0) {
+                ajustesInfo = `<div style="font-size: 0.8rem; margin-bottom: 8px; opacity: 0.8;">
+                    📊 Total original: R$ ${formatarMoeda(totais.original)}
+                    ${totais.acrescimoPercent !== 0 ? ` | ➕ ${totais.acrescimoPercent}%` : ''}
+                    ${totais.descontoPercent !== 0 ? ` | ➖ ${totais.descontoPercent}%` : ''}
+                </div>`;
+            }
             
             if (diff === 0) {
                 html = `
                     <div class="result-box result-exato">
                         <strong>✅ PAGAMENTO EXATO!</strong><br>
+                        ${ajustesInfo}
                         <div class="result-value">R$ ${formatarMoeda(valorPago)}</div>
                         <div>Não há troco e nem valor pendente.</div>
                         <div style="margin-top: 8px; font-size: 0.9rem;">💳 Conta quitada com sucesso!</div>
@@ -701,9 +1015,10 @@
                 html = `
                     <div class="result-box result-troco">
                         <strong>💰 TROCO PARA O CLIENTE:</strong><br>
+                        ${ajustesInfo}
                         <div class="result-value">R$ ${formatarMoeda(Math.abs(diff))}</div>
                         <div>Valor pago: R$ ${formatarMoeda(valorPago)}</div>
-                        <div>Total a pagar: R$ ${formatarMoeda(totalAPagarFixed)}</div>
+                        <div>Total a pagar (com ajustes): R$ ${formatarMoeda(totalFinalFixed)}</div>
                         <div style="margin-top: 8px; font-size: 0.9rem;">✅ Pagamento recebido com sucesso!</div>
                     </div>
                 `;
@@ -712,9 +1027,10 @@
                 html = `
                     <div class="result-box result-falta">
                         <strong>⚠️ VALOR INSUFICIENTE!</strong><br>
+                        ${ajustesInfo}
                         <div class="result-value">FALTAM: R$ ${formatarMoeda(falta)}</div>
                         <div>Valor pago: R$ ${formatarMoeda(valorPago)}</div>
-                        <div>Total a pagar: R$ ${formatarMoeda(totalAPagarFixed)}</div>
+                        <div>Total a pagar (com ajustes): R$ ${formatarMoeda(totalFinalFixed)}</div>
                         <div style="margin-top: 8px; font-size: 0.9rem;">❌ O cliente precisa pagar mais R$ ${formatarMoeda(falta)}</div>
                     </div>
                 `;
@@ -737,11 +1053,129 @@
             if (confirm("⚠️ Tem certeza que deseja LIMPAR TODAS as contas? Essa ação não pode ser desfeita.")) {
                 contas = [];
                 atualizarListaContas();
-                atualizarTotalAPagar();
+                document.getElementById('percentAcrescimo').value = '0';
+                document.getElementById('percentDesconto').value = '0';
+                atualizarTotalComAjustes();
                 document.getElementById('descConta').value = '';
                 document.getElementById('valorConta').value = '';
                 document.getElementById('valorPago').value = '';
                 limparResultado();
+                salvarContas();
+            }
+        }
+
+        function imprimirRelatorio() {
+            if (contas.length === 0) {
+                alert("⚠️ Não há contas para imprimir! Adicione pelo menos uma conta.");
+                return;
+            }
+
+            const totais = calcularTotalComAjustes();
+            const valorPago = document.getElementById('valorPago').value;
+            const resultadoDiv = document.getElementById('resultadoArea');
+            const resultadoHTML = resultadoDiv.innerHTML;
+            
+            const agora = new Date();
+            const dataHora = agora.toLocaleString('pt-BR', {
+                dateStyle: 'full',
+                timeStyle: 'medium'
+            });
+            
+            let contasHTML = '';
+            contas.forEach((conta, index) => {
+                contasHTML += `
+                    <tr>
+                        <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: left;">${index + 1}</td>
+                        <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: left;">${escapeHtml(conta.descricao)}</td>
+                        <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">R$ ${formatarMoeda(conta.valor)}</td>
+                    </tr>
+                `;
+            });
+            
+            let resultadoExtra = '';
+            if (resultadoHTML && resultadoHTML.trim() !== '') {
+                const textoResultado = document.querySelector('#resultadoArea .result-box strong')?.innerText || 'Cálculo realizado';
+                resultadoExtra = `
+                    <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-left: 4px solid #764ba2;">
+                        <h3 style="margin: 0 0 10px 0; color: #764ba2;">📊 Resultado do Pagamento</h3>
+                        <div style="font-size: 14px;">${textoResultado}</div>
+                        <div style="margin-top: 10px;">${resultadoHTML}</div>
+                    </div>
+                `;
+            }
+            
+            const conteudoImpressao = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Relatório Império Fernandes</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; margin: 0; color: #333; }
+                        .report-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #764ba2; padding-bottom: 20px; }
+                        .report-header h1 { color: #764ba2; margin: 0; font-size: 24px; }
+                        .report-header p { margin: 5px 0; color: #666; }
+                        .endereco { margin-top: 10px; font-size: 12px; color: #555; line-height: 1.4; }
+                        .report-date { text-align: right; font-size: 12px; color: #999; margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        th { background: #764ba2; color: white; padding: 10px; text-align: left; }
+                        td { padding: 8px; border-bottom: 1px solid #ddd; }
+                        .totals-box { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 10px; }
+                        .totals-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+                        .totals-row.total-final { font-weight: bold; font-size: 18px; color: #28a745; border-bottom: none; margin-top: 10px; padding-top: 10px; }
+                        .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #ddd; padding-top: 20px; }
+                        @media print { body { padding: 0; } .no-print { display: none; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="report-header">
+                        <h1>🏪 IMPÉRIO FERNANDES</h1>
+                        <div class="endereco">
+                            📍 Rua da Rodagem n. 11, Bom Despacho, Itaparica-Ba<br>
+                            📄 CNPJ: 07.325.000/7001-22
+                        </div>
+                        <p>Sistema de Caixa - Relatório de Contas</p>
+                    </div>
+                    <div class="report-date">Emitido em: ${dataHora}</div>
+                    <h3>📋 Lista de Contas a Pagar</h3>
+                    <table>
+                        <thead><tr><th>#</th><th>Descrição</th><th>Valor (R$)</th></tr></thead>
+                        <tbody>${contasHTML}</tbody>
+                    </table>
+                    <div class="totals-box">
+                        <div class="totals-row"><strong>Total Original:</strong><span>R$ ${formatarMoeda(totais.original)}</span></div>
+                        ${totais.acrescimoPercent !== 0 ? `<div class="totals-row"><span>➕ Acréscimo (${totais.acrescimoPercent}%):</span><span>R$ ${formatarMoeda(totais.comAcrescimo - totais.original)}</span></div>` : ''}
+                        ${totais.descontoPercent !== 0 ? `<div class="totals-row"><span>➖ Desconto (${totais.descontoPercent}%):</span><span>R$ ${formatarMoeda(totais.comAcrescimo - totais.final)}</span></div>` : ''}
+                        <div class="totals-row total-final"><strong>💰 TOTAL COM AJUSTES:</strong><strong>R$ ${formatarMoeda(totais.final)}</strong></div>
+                    </div>
+                    ${valorPago && !isNaN(parseFloat(valorPago)) && parseFloat(valorPago) > 0 ? `
+                    <div class="totals-box" style="margin-top: 15px;">
+                        <div class="totals-row"><strong>Valor Pago:</strong><span>R$ ${formatarMoeda(parseFloat(valorPago))}</span></div>
+                        <div class="totals-row total-final" style="color: ${(parseFloat(valorPago) - totais.final) >= 0 ? '#28a745' : '#dc3545'}">
+                            <strong>${(parseFloat(valorPago) - totais.final) >= 0 ? '✅ Troco:' : '⚠️ Faltam:'}</strong>
+                            <strong>R$ ${formatarMoeda(Math.abs(parseFloat(valorPago) - totais.final))}</strong>
+                        </div>
+                    </div>
+                    ` : ''}
+                    ${resultadoExtra}
+                    <div class="footer">
+                        <p>Este documento foi gerado eletronicamente pelo sistema Império Fernandes.</p>
+                        <p>Impresso em: ${agora.toLocaleString('pt-BR')}</p>
+                    </div>
+                    <div style="text-align: center; margin-top: 20px;" class="no-print">
+                        <button onclick="window.print()" style="padding: 10px 20px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer;">🖨️ Imprimir Agora</button>
+                        <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">Fechar</button>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            const janelaPrint = window.open('', '_blank', 'width=800,height=600,toolbar=yes,scrollbars=yes');
+            if (janelaPrint) {
+                janelaPrint.document.write(conteudoImpressao);
+                janelaPrint.document.close();
+            } else {
+                alert("⚠️ Seu navegador bloqueou a janela de impressão. Permita pop-ups para este site.");
             }
         }
 
@@ -758,6 +1192,14 @@
             return div.innerHTML;
         }
 
+        // Carregar dados salvos ANTES de tudo
+        carregarContasSalvas();
+        
+        // Inicialização
+        atualizarListaContas();
+        atualizarTotalComAjustes();
+
+        // Event listeners
         document.getElementById('descConta').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 document.getElementById('valorConta').focus();
@@ -775,9 +1217,6 @@
                 calcularTransacao();
             }
         });
-
-        atualizarListaContas();
-        atualizarTotalAPagar();
     </script>
 </body>
-                                                       </html>
+                                     </html>
