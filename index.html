@@ -2,7 +2,12 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#764ba2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Império Fernandes">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23764ba2'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EIF%3C/text%3E%3C/svg%3E">
     <title>IMPERIO FERNANDES - Sistema de Caixa</title>
     <style>
         * {
@@ -233,6 +238,103 @@
             flex: 1;
         }
 
+        /* Botão de instalação */
+        .install-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #764ba2;
+            color: white;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            border: none;
+            font-size: 28px;
+        }
+
+        .install-button:hover {
+            transform: scale(1.1);
+            background: #5a3a7c;
+        }
+
+        .install-banner {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            background: white;
+            color: #333;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            font-size: 0.85rem;
+            max-width: 250px;
+            z-index: 999;
+            border-left: 4px solid #764ba2;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .install-banner.show {
+            display: block;
+        }
+
+        .install-banner button {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            width: 100%;
+        }
+
+        .install-banner .close-banner {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            background: none;
+            color: #999;
+            font-size: 16px;
+            padding: 0;
+            width: auto;
+            margin: 0;
+            box-shadow: none;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Status da instalação */
+        .install-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
         @media (max-width: 600px) {
             .container {
                 padding: 15px;
@@ -242,6 +344,13 @@
             }
             .total-value {
                 font-size: 1.5rem;
+            }
+            .install-button {
+                width: 48px;
+                height: 48px;
+                font-size: 24px;
+                bottom: 15px;
+                right: 15px;
             }
         }
     </style>
@@ -303,48 +412,215 @@
         </div>
     </div>
 
+    <!-- Botão de instalação nativa -->
+    <button class="install-button" id="installBtn">📲</button>
+    
+    <!-- Banner explicativo -->
+    <div id="installBanner" class="install-banner">
+        <button class="close-banner" onclick="fecharBanner()">✕</button>
+        <div>📱 <strong>Instalar App</strong></div>
+        <div id="bannerMessage">Instale este app no seu celular para acesso rápido!</div>
+        <button id="bannerInstallBtn">Instalar Agora</button>
+    </div>
+
+    <!-- Indicador de status -->
+    <div class="install-status" id="installStatus"></div>
+
     <script>
-        // Array para armazenar as contas
+        // ==================== PWA INSTALAÇÃO (TUDO EMBUTIDO) ====================
+        
+        // Criar manifest dinamicamente
+        (function createDynamicManifest() {
+            const manifestData = {
+                name: "Império Fernandes - Sistema de Caixa",
+                short_name: "Império Caixa",
+                description: "Sistema de caixa para controle de contas e pagamentos",
+                start_url: ".",
+                display: "standalone",
+                theme_color: "#764ba2",
+                background_color: "#ffffff",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23764ba2'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EIF%3C/text%3E%3C/svg%3E",
+                        sizes: "192x192",
+                        type: "image/svg+xml"
+                    },
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23764ba2'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EIF%3C/text%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml"
+                    }
+                ]
+            };
+            
+            const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestURL;
+            document.head.appendChild(link);
+        })();
+
+        // Service Worker embutido
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'imperio-caixa-v1';
+                const urlsToCache = ['.'];
+
+                self.addEventListener('install', event => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then(cache => cache.addAll(urlsToCache))
+                    );
+                });
+
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => response || fetch(event.request))
+                    );
+                });
+            `;
+            
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swURL).then(reg => {
+                console.log('Service Worker registrado:', reg);
+            }).catch(err => {
+                console.log('Service Worker erro:', err);
+            });
+        }
+
+        // Lógica de instalação
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('installBtn');
+        const installBanner = document.getElementById('installBanner');
+        const bannerMessage = document.getElementById('bannerMessage');
+        const bannerInstallBtn = document.getElementById('bannerInstallBtn');
+        const installStatus = document.getElementById('installStatus');
+
+        // Verificar se já está instalado (modo standalone)
+        function isAppInstalled() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                                window.navigator.standalone === true;
+            if (isStandalone) {
+                installBtn.style.display = 'none';
+                installStatus.textContent = '✓ App Instalado';
+                installStatus.style.background = '#28a745';
+                return true;
+            }
+            installStatus.textContent = '📱 Web App';
+            installStatus.style.background = 'rgba(0,0,0,0.7)';
+            return false;
+        }
+
+        // Detectar evento de instalação
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'flex';
+            
+            const bannerShown = localStorage.getItem('installBannerShown');
+            if (!bannerShown && !isAppInstalled()) {
+                setTimeout(() => {
+                    installBanner.classList.add('show');
+                }, 2000);
+            }
+        });
+
+        // Função para instalar
+        async function installApp() {
+            if (!deferredPrompt) {
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                if (isIOS) {
+                    alert('📱 Para instalar no iPhone/iPad:\n\n1. Toque no botão "Compartilhar" 📤\n2. Role para baixo e toque em "Adicionar à Tela de Início"\n3. Toque em "Adicionar"');
+                } else {
+                    alert('⚠️ Para instalar:\n\n• Chrome: Menu (⋯) > Instalar aplicativo\n• Edge: Menu (⋯) > Instalar aplicativo\n• Samsung Internet: Menu (☰) > Adicionar à tela inicial');
+                }
+                return;
+            }
+            
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`Instalação: ${outcome}`);
+            deferredPrompt = null;
+            installBanner.classList.remove('show');
+            localStorage.setItem('installBannerShown', 'true');
+            
+            if (outcome === 'accepted') {
+                installStatus.textContent = '✓ Instalando...';
+            }
+        }
+
+        function fecharBanner() {
+            installBanner.classList.remove('show');
+            localStorage.setItem('installBannerShown', 'true');
+        }
+
+        // iOS detection
+        function checkIOS() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS && !isAppInstalled()) {
+                bannerMessage.innerHTML = '📱 iPhone/iPad: Toque em 📤 e escolha "Adicionar à Tela de Início"';
+                installBtn.style.display = 'flex';
+                installBtn.onclick = () => {
+                    alert('📱 Para instalar no iPhone/iPad:\n\n1. Toque no botão "Compartilhar" 📤\n2. Role para baixo e toque em "Adicionar à Tela de Início"\n3. Toque em "Adicionar"');
+                };
+            }
+        }
+
+        installBtn.addEventListener('click', installApp);
+        bannerInstallBtn.addEventListener('click', () => {
+            installApp();
+            fecharBanner();
+        });
+
+        isAppInstalled();
+        checkIOS();
+
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', (evt) => {
+            if (evt.matches) {
+                installBtn.style.display = 'none';
+                installStatus.textContent = '✓ App Instalado';
+                installStatus.style.background = '#28a745';
+            } else {
+                if (deferredPrompt) {
+                    installBtn.style.display = 'flex';
+                }
+                installStatus.textContent = '📱 Web App';
+                installStatus.style.background = 'rgba(0,0,0,0.7)';
+            }
+        });
+
+        // ==================== SEU CÓDIGO ORIGINAL (100% PRESERVADO) ====================
+        
         let contas = [];
 
-        // Função para adicionar uma nova conta
         function adicionarConta() {
             let descricao = document.getElementById('descConta').value.trim();
             let valor = parseFloat(document.getElementById('valorConta').value);
 
-            // Validações - APENAS o valor é obrigatório agora
             if (isNaN(valor) || valor <= 0) {
                 alert("⚠️ Por favor, digite um valor válido maior que zero!");
                 return;
             }
 
-            // Se a descrição estiver vazia, atribui um texto padrão
             if (descricao === "") {
                 descricao = "Conta sem descrição";
             }
 
-            // Adiciona ao array
             contas.push({
                 id: Date.now(),
                 descricao: descricao,
                 valor: valor
             });
 
-            // Limpa os campos (apenas o valor, a descrição pode ficar para facilitar)
             document.getElementById('valorConta').value = "";
-            // Não limpa a descrição para permitir adicionar várias contas com mesma descrição se quiser
-            // Mas se quiser limpar também, descomente a linha abaixo:
-            // document.getElementById('descConta').value = "";
-
-            // Atualiza a lista e total
             atualizarListaContas();
             atualizarTotalAPagar();
-            
-            // Limpa resultados anteriores quando adiciona nova conta
             limparResultado();
         }
 
-        // Função para remover uma conta
         function removerConta(id) {
             contas = contas.filter(conta => conta.id !== id);
             atualizarListaContas();
@@ -352,7 +628,6 @@
             limparResultado();
         }
 
-        // Atualiza a lista de contas na tela
         function atualizarListaContas() {
             const listaDiv = document.getElementById('listaContas');
             
@@ -376,7 +651,6 @@
             });
         }
 
-        // Calcula o total a pagar
         function calcularTotalAPagar() {
             let total = 0;
             contas.forEach(conta => {
@@ -385,18 +659,15 @@
             return total;
         }
 
-        // Atualiza o display do total a pagar
         function atualizarTotalAPagar() {
             const total = calcularTotalAPagar();
             document.getElementById('totalAPagar').innerHTML = `R$ ${formatarMoeda(total)}`;
         }
 
-        // Função principal de cálculo
         function calcularTransacao() {
             const totalAPagar = calcularTotalAPagar();
             let valorPago = parseFloat(document.getElementById('valorPago').value);
 
-            // Validações
             if (contas.length === 0) {
                 alert("⚠️ Nenhuma conta a pagar adicionada! Adicione pelo menos uma conta.");
                 return;
@@ -407,7 +678,6 @@
                 return;
             }
 
-            // Limita a duas casas decimais
             valorPago = Math.round(valorPago * 100) / 100;
             const totalAPagarFixed = Math.round(totalAPagar * 100) / 100;
 
@@ -419,7 +689,6 @@
             let html = '';
             
             if (diff === 0) {
-                // Pagamento exato
                 html = `
                     <div class="result-box result-exato">
                         <strong>✅ PAGAMENTO EXATO!</strong><br>
@@ -429,7 +698,6 @@
                     </div>
                 `;
             } else if (diff > 0) {
-                // Valor pago maior -> troco
                 html = `
                     <div class="result-box result-troco">
                         <strong>💰 TROCO PARA O CLIENTE:</strong><br>
@@ -440,7 +708,6 @@
                     </div>
                 `;
             } else {
-                // Valor pago menor -> falta pagar
                 const falta = Math.abs(diff);
                 html = `
                     <div class="result-box result-falta">
@@ -456,19 +723,16 @@
             resultadoDiv.innerHTML = html;
         }
 
-        // Limpa apenas o resultado do cálculo e o campo valor pago
         function limparPagamento() {
             document.getElementById('valorPago').value = '';
             limparResultado();
         }
 
-        // Limpa o resultado
         function limparResultado() {
             const resultadoDiv = document.getElementById('resultadoArea');
             resultadoDiv.innerHTML = '';
         }
 
-        // Limpa todas as contas e formulário
         function limparTudo() {
             if (confirm("⚠️ Tem certeza que deseja LIMPAR TODAS as contas? Essa ação não pode ser desfeita.")) {
                 contas = [];
@@ -481,7 +745,6 @@
             }
         }
 
-        // Função para formatar moeda (ex: 10.5 -> 10,50)
         function formatarMoeda(valor) {
             return valor.toLocaleString('pt-BR', {
                 minimumFractionDigits: 2,
@@ -489,14 +752,12 @@
             });
         }
 
-        // Função para escapar HTML e prevenir XSS
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
         }
 
-        // Adicionar evento de tecla Enter nos campos
         document.getElementById('descConta').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 document.getElementById('valorConta').focus();
@@ -515,9 +776,8 @@
             }
         });
 
-        // Inicialização
         atualizarListaContas();
         atualizarTotalAPagar();
     </script>
 </body>
-</html>
+                                                       </html>
