@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>IMPERIO FERNANDES - Sistema de Caixa</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #764ba2;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #764ba2;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .btn {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #5a3a7c;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .lista-contas {
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .conta-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .conta-info {
+            flex: 1;
+        }
+
+        .conta-desc {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .conta-valor {
+            color: #764ba2;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .delete-conta {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .total-box {
+            background: linear-gradient(135deg, #764ba2, #667eea);
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .total-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .total-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .result-box {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .result-falta {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .result-troco {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .result-exato {
+            background: #cce5ff;
+            color: #004085;
+            border-left: 4px solid #007bff;
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .acoes {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .acoes button {
+            flex: 1;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+            .header h1 {
+                font-size: 1.4rem;
+            }
+            .total-value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏪 IMPERIO FERNANDES</h1>
+            <p>Sistema de Caixa | Contas a Pagar e Recebimento</p>
+        </div>
+
+        <!-- Seção para adicionar contas a pagar -->
+        <div class="section">
+            <div class="section-title">
+                📝 Adicionar Conta a Pagar
+            </div>
+            <div class="input-group">
+                <label>Descrição da conta (opcional):</label>
+                <input type="text" id="descConta" placeholder="Ex: Aluguel, Luz, Fornecedor... (opcional)">
+            </div>
+            <div class="input-group">
+                <label>Valor (R$):</label>
+                <input type="number" id="valorConta" step="0.01" placeholder="0,00">
+            </div>
+            <button class="btn" onclick="adicionarConta()">➕ Adicionar Conta</button>
+        </div>
+
+        <!-- Lista de contas a pagar -->
+        <div class="section">
+            <div class="section-title">
+                📋 Contas a Pagar
+            </div>
+            <div id="listaContas" class="lista-contas">
+                <div style="text-align: center; color: #999;">Nenhuma conta adicionada</div>
+            </div>
+        </div>
+
+        <!-- Totais e pagamento -->
+        <div class="section">
+            <div class="total-box">
+                <div class="total-label">💵 TOTAL A PAGAR</div>
+                <div class="total-value" id="totalAPagar">R$ 0,00</div>
+            </div>
+
+            <div class="input-group">
+                <label>💰 Valor Pago pelo Cliente:</label>
+                <input type="number" id="valorPago" step="0.01" placeholder="Digite o valor recebido">
+            </div>
+
+            <button class="btn btn-success" onclick="calcularTransacao()">💲 CALCULAR PAGAMENTO</button>
+
+            <!-- Resultado do cálculo -->
+            <div id="resultadoArea" style="margin-top: 15px;"></div>
+
+            <div class="acoes">
+                <button class="btn btn-secondary" onclick="limparTudo()">🗑️ Limpar Tudo</button>
+                <button class="btn btn-danger" onclick="limparPagamento()">🔄 Limpar Cálculo</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Array para armazenar as contas
+        let contas = [];
+
+        // Função para adicionar uma nova conta
+        function adicionarConta() {
+            let descricao = document.getElementById('descConta').value.trim();
+            let valor = parseFloat(document.getElementById('valorConta').value);
+
+            // Validações - APENAS o valor é obrigatório agora
+            if (isNaN(valor) || valor <= 0) {
+                alert("⚠️ Por favor, digite um valor válido maior que zero!");
+                return;
+            }
+
+            // Se a descrição estiver vazia, atribui um texto padrão
+            if (descricao === "") {
+                descricao = "Conta sem descrição";
+            }
+
+            // Adiciona ao array
+            contas.push({
+                id: Date.now(),
+                descricao: descricao,
+                valor: valor
+            });
+
+            // Limpa os campos (apenas o valor, a descrição pode ficar para facilitar)
+            document.getElementById('valorConta').value = "";
+            // Não limpa a descrição para permitir adicionar várias contas com mesma descrição se quiser
+            // Mas se quiser limpar também, descomente a linha abaixo:
+            // document.getElementById('descConta').value = "";
+
+            // Atualiza a lista e total
+            atualizarListaContas();
+            atualizarTotalAPagar();
+            
+            // Limpa resultados anteriores quando adiciona nova conta
+            limparResultado();
+        }
+
+        // Função para remover uma conta
+        function removerConta(id) {
+            contas = contas.filter(conta => conta.id !== id);
+            atualizarListaContas();
+            atualizarTotalAPagar();
+            limparResultado();
+        }
+
+        // Atualiza a lista de contas na tela
+        function atualizarListaContas() {
+            const listaDiv = document.getElementById('listaContas');
+            
+            if (contas.length === 0) {
+                listaDiv.innerHTML = '<div style="text-align: center; color: #999;">Nenhuma conta adicionada</div>';
+                return;
+            }
+
+            listaDiv.innerHTML = '';
+            contas.forEach(conta => {
+                const contaItem = document.createElement('div');
+                contaItem.className = 'conta-item';
+                contaItem.innerHTML = `
+                    <div class="conta-info">
+                        <div class="conta-desc">${escapeHtml(conta.descricao)}</div>
+                        <div class="conta-valor">R$ ${formatarMoeda(conta.valor)}</div>
+                    </div>
+                    <button class="delete-conta" onclick="removerConta(${conta.id})">Remover</button>
+                `;
+                listaDiv.appendChild(contaItem);
+            });
+        }
+
+        // Calcula o total a pagar
+        function calcularTotalAPagar() {
+            let total = 0;
+            contas.forEach(conta => {
+                total += conta.valor;
+            });
+            return total;
+        }
+
+        // Atualiza o display do total a pagar
+        function atualizarTotalAPagar() {
+            const total = calcularTotalAPagar();
+            document.getElementById('totalAPagar').innerHTML = `R$ ${formatarMoeda(total)}`;
+        }
+
+        // Função principal de cálculo
+        function calcularTransacao() {
+            const totalAPagar = calcularTotalAPagar();
+            let valorPago = parseFloat(document.getElementById('valorPago').value);
+
+            // Validações
+            if (contas.length === 0) {
+                alert("⚠️ Nenhuma conta a pagar adicionada! Adicione pelo menos uma conta.");
+                return;
+            }
+
+            if (isNaN(valorPago) || valorPago < 0) {
+                alert("⚠️ Por favor, digite um valor pago válido!");
+                return;
+            }
+
+            // Limita a duas casas decimais
+            valorPago = Math.round(valorPago * 100) / 100;
+            const totalAPagarFixed = Math.round(totalAPagar * 100) / 100;
+
+            const resultadoDiv = document.getElementById('resultadoArea');
+            
+            let diff = valorPago - totalAPagarFixed;
+            diff = Math.round(diff * 100) / 100;
+
+            let html = '';
+            
+            if (diff === 0) {
+                // Pagamento exato
+                html = `
+                    <div class="result-box result-exato">
+                        <strong>✅ PAGAMENTO EXATO!</strong><br>
+                        <div class="result-value">R$ ${formatarMoeda(valorPago)}</div>
+                        <div>Não há troco e nem valor pendente.</div>
+                        <div style="margin-top: 8px; font-size: 0.9rem;">💳 Conta quitada com sucesso!</div>
+                    </div>
+                `;
+            } else if (diff > 0) {
+                // Valor pago maior -> troco
+                html = `
+                    <div class="result-box result-troco">
+                        <strong>💰 TROCO PARA O CLIENTE:</strong><br>
+                        <div class="result-value">R$ ${formatarMoeda(Math.abs(diff))}</div>
+                        <div>Valor pago: R$ ${formatarMoeda(valorPago)}</div>
+                        <div>Total a pagar: R$ ${formatarMoeda(totalAPagarFixed)}</div>
+                        <div style="margin-top: 8px; font-size: 0.9rem;">✅ Pagamento recebido com sucesso!</div>
+                    </div>
+                `;
+            } else {
+                // Valor pago menor -> falta pagar
+                const falta = Math.abs(diff);
+                html = `
+                    <div class="result-box result-falta">
+                        <strong>⚠️ VALOR INSUFICIENTE!</strong><br>
+                        <div class="result-value">FALTAM: R$ ${formatarMoeda(falta)}</div>
+                        <div>Valor pago: R$ ${formatarMoeda(valorPago)}</div>
+                        <div>Total a pagar: R$ ${formatarMoeda(totalAPagarFixed)}</div>
+                        <div style="margin-top: 8px; font-size: 0.9rem;">❌ O cliente precisa pagar mais R$ ${formatarMoeda(falta)}</div>
+                    </div>
+                `;
+            }
+
+            resultadoDiv.innerHTML = html;
+        }
+
+        // Limpa apenas o resultado do cálculo e o campo valor pago
+        function limparPagamento() {
+            document.getElementById('valorPago').value = '';
+            limparResultado();
+        }
+
+        // Limpa o resultado
+        function limparResultado() {
+            const resultadoDiv = document.getElementById('resultadoArea');
+            resultadoDiv.innerHTML = '';
+        }
+
+        // Limpa todas as contas e formulário
+        function limparTudo() {
+            if (confirm("⚠️ Tem certeza que deseja LIMPAR TODAS as contas? Essa ação não pode ser desfeita.")) {
+                contas = [];
+                atualizarListaContas();
+                atualizarTotalAPagar();
+                document.getElementById('descConta').value = '';
+                document.getElementById('valorConta').value = '';
+                document.getElementById('valorPago').value = '';
+                limparResultado();
+            }
+        }
+
+        // Função para formatar moeda (ex: 10.5 -> 10,50)
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Função para escapar HTML e prevenir XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Adicionar evento de tecla Enter nos campos
+        document.getElementById('descConta').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('valorConta').focus();
+            }
+        });
+
+        document.getElementById('valorConta').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                adicionarConta();
+            }
+        });
+
+        document.getElementById('valorPago').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calcularTransacao();
+            }
+        });
+
+        // Inicialização
+        atualizarListaContas();
+        atualizarTotalAPagar();
+    </script>
+</body>
+</html>
